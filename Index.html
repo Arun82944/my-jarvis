@@ -3,22 +3,36 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Jarvis</title>
+  <title>Mini</title>
   <style>
-    body { font-family: sans-serif; background: #0b1220; color: #e6f1ff; text-align: center; padding: 40px 16px; }
-    h1 { color: #4fd1ff; }
-    button { font-size: 22px; padding: 18px 36px; border: none; border-radius: 50px; background: #4fd1ff; color: #0b1220; }
-    #heard, #reply { margin-top: 28px; font-size: 20px; min-height: 28px; }
+    html, body { margin: 0; height: 100%; background: #0a0414; color: #efe6ff; font-family: sans-serif; text-align: center; }
+    body { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    #m { width: 82vw; max-width: 420px; cursor: pointer; filter: drop-shadow(0 0 22px #9b5cff); -webkit-tap-highlight-color: transparent; }
+    #m.on { animation: pulse 1s infinite alternate; }
+    @keyframes pulse { from { filter: drop-shadow(0 0 16px #9b5cff); } to { filter: drop-shadow(0 0 46px #d9a8ff); } }
+    #heard, #reply { margin: 14px 20px 0; font-size: 19px; min-height: 26px; }
+    #reply { color: #d9a8ff; }
   </style>
 </head>
 <body>
-  <h1>Jarvis</h1>
-  <button id="mic">🎤 बोलिए</button>
+  <svg id="m" viewBox="0 0 200 160" aria-label="Mini">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#e9d2ff"/>
+        <stop offset="0.35" stop-color="#a468ff"/>
+        <stop offset="0.55" stop-color="#6a2fd6"/>
+        <stop offset="1" stop-color="#3a128a"/>
+      </linearGradient>
+    </defs>
+    <path d="M12 148 L12 14 L46 14 L100 86 L154 14 L188 14 L188 148 L156 148 L156 66 L108 130 L92 130 L44 66 L44 148 Z" fill="url(#g)" stroke="#f1e3ff" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M20 20 L42 20 L96 92 L96 100 L40 30 L20 30 Z" fill="#ffffff" opacity="0.28"/>
+  </svg>
   <div id="heard"></div>
   <div id="reply"></div>
 
   <script>
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const m = document.getElementById('m');
     const heard = document.getElementById('heard');
     const reply = document.getElementById('reply');
 
@@ -33,6 +47,8 @@
     } else {
       const rec = new SR();
       rec.lang = 'hi-IN';
+      rec.onstart = () => m.classList.add('on');
+      rec.onend = () => m.classList.remove('on');
       rec.onresult = (e) => {
         const said = e.results[0][0].transcript;
         heard.textContent = 'आपने कहा: ' + said;
@@ -40,7 +56,7 @@
         reply.textContent = answer;
         speak(answer);
       };
-      document.getElementById('mic').onclick = () => rec.start();
+      m.onclick = () => rec.start();
     }
   </script>
 </body>
