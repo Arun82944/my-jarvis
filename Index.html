@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Jarvis</title>
+  <style>
+    body { font-family: sans-serif; background: #0b1220; color: #e6f1ff; text-align: center; padding: 40px 16px; }
+    h1 { color: #4fd1ff; }
+    button { font-size: 22px; padding: 18px 36px; border: none; border-radius: 50px; background: #4fd1ff; color: #0b1220; }
+    #heard, #reply { margin-top: 28px; font-size: 20px; min-height: 28px; }
+  </style>
+</head>
+<body>
+  <h1>Jarvis</h1>
+  <button id="mic">🎤 बोलिए</button>
+  <div id="heard"></div>
+  <div id="reply"></div>
+
+  <script>
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const heard = document.getElementById('heard');
+    const reply = document.getElementById('reply');
+
+    function speak(text) {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'hi-IN';
+      speechSynthesis.speak(u);
+    }
+
+    if (!SR) {
+      heard.textContent = 'इस ब्राउज़र में आवाज़ सुनना काम नहीं करता। Chrome इस्तेमाल करें।';
+    } else {
+      const rec = new SR();
+      rec.lang = 'hi-IN';
+      rec.onresult = (e) => {
+        const said = e.results[0][0].transcript;
+        heard.textContent = 'आपने कहा: ' + said;
+        const answer = 'आपने कहा ' + said;
+        reply.textContent = answer;
+        speak(answer);
+      };
+      document.getElementById('mic').onclick = () => rec.start();
+    }
+  </script>
+</body>
+</html>
