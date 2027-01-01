@@ -25,6 +25,15 @@ const m=document.getElementById('m'),t=document.getElementById('t');
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let history=[];
 
+const sites=[
+  {words:['यूट्यूब','यूटूब','youtube'],name:'यूट्यूब',url:'https://www.youtube.com'},
+  {words:['गूगल','google'],name:'गूगल',url:'https://www.google.com'},
+  {words:['व्हाट्सएप','व्हात्सएप','whatsapp'],name:'व्हाट्सएप',url:'https://web.whatsapp.com'},
+  {words:['मैप्स','मैप','maps'],name:'मैप्स',url:'https://maps.google.com'},
+  {words:['जीमेल','gmail'],name:'जीमेल',url:'https://mail.google.com'},
+  {words:['गिटहब','github'],name:'गिटहब',url:'https://github.com'}
+];
+
 function say(text){
   t.textContent=text;
   speechSynthesis.cancel();
@@ -33,7 +42,21 @@ function say(text){
   speechSynthesis.speak(u);
 }
 
+function command(q){
+  const low=q.toLowerCase();
+  if(!/(खोल|open)/.test(low)) return false;
+  for(const s of sites){
+    if(s.words.some(w=>low.includes(w))){
+      say(s.name+' खोल रही हूँ');
+      setTimeout(()=>{location.href=s.url;},1200);
+      return true;
+    }
+  }
+  return false;
+}
+
 async function ask(q){
+  if(command(q)) return;
   t.textContent='Soch rahi hoon...';
   history.push({role:'user',parts:[{text:q}]});
   try{
