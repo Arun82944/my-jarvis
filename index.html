@@ -1,63 +1,79 @@
 <!DOCTYPE html>
 <html lang="hi">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mini</title>
-  <style>
-    html, body { margin: 0; height: 100%; background: #0a0414; color: #efe6ff; font-family: sans-serif; text-align: center; }
-    body { display: flex; flex-direction: column; align-items: center; justify-content: center; }
-    #m { width: 82vw; max-width: 420px; cursor: pointer; filter: drop-shadow(0 0 22px #9b5cff); -webkit-tap-highlight-color: transparent; }
-    #m.on { animation: pulse 1s infinite alternate; }
-    @keyframes pulse { from { filter: drop-shadow(0 0 16px #9b5cff); } to { filter: drop-shadow(0 0 46px #d9a8ff); } }
-    #heard, #reply { margin: 14px 20px 0; font-size: 19px; min-height: 26px; }
-    #reply { color: #d9a8ff; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0d0716;color:#eee;font-family:sans-serif;text-align:center}
+svg{width:240px;cursor:pointer;filter:drop-shadow(0 0 18px #9b4dff)}
+.on{animation:p 1s infinite alternate}
+@keyframes p{to{transform:scale(1.1)}}
+p{padding:0 20px;font-size:18px}
+</style>
 </head>
 <body>
-  <svg id="m" viewBox="0 0 200 160" aria-label="Mini">
-    <defs>
-      <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#e9d2ff"/>
-        <stop offset="0.35" stop-color="#a468ff"/>
-        <stop offset="0.55" stop-color="#6a2fd6"/>
-        <stop offset="1" stop-color="#3a128a"/>
-      </linearGradient>
-    </defs>
-    <path d="M12 148 L12 14 L46 14 L100 86 L154 14 L188 14 L188 148 L156 148 L156 66 L108 130 L92 130 L44 66 L44 148 Z" fill="url(#g)" stroke="#f1e3ff" stroke-width="2" stroke-linejoin="round"/>
-    <path d="M20 20 L42 20 L96 92 L96 100 L40 30 L20 30 Z" fill="#ffffff" opacity="0.28"/>
-  </svg>
-  <div id="heard"></div>
-  <div id="reply"></div>
+<svg id="m" viewBox="0 0 200 170">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#e9d5ff"/><stop offset=".45" stop-color="#9b4dff"/><stop offset="1" stop-color="#4c1d95"/>
+</linearGradient></defs>
+<path fill="url(#g)" d="M10 160V10h40l50 70 50-70h40v150h-35V70l-55 75-55-75v90z"/>
+</svg>
+<p id="t">M dabaiye aur boliye</p>
+<script>
+const m=document.getElementById('m'),t=document.getElementById('t');
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let history=[];
 
-  <script>
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const m = document.getElementById('m');
-    const heard = document.getElementById('heard');
-    const reply = document.getElementById('reply');
+function say(text){
+  t.textContent=text;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='hi-IN';
+  speechSynthesis.speak(u);
+}
 
-    function speak(text) {
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'hi-IN';
-      speechSynthesis.speak(u);
-    }
+async function ask(q){
+  t.textContent='Soch rahi hoon...';
+  history.push({role:'user',parts:[{text:q}]});
+  try{
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-goog-api-key':localStorage.getItem('key')},
+      body:JSON.stringify({
+        system_instruction:{parts:[{text:'Tum Mini ho, ek madadgar assistant. Chhote, saade Hindi jawab do, bina emoji aur markdown ke.'}]},
+        contents:history
+      })
+    });
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.error.message);
+    const a=d.candidates[0].content.parts.map(p=>p.text||'').join('');
+    history.push({role:'model',parts:[{text:a}]});
+    history=history.slice(-10);
+    say(a);
+  }catch(e){
+    history.pop();
+    t.textContent='Error: '+e.message;
+    if(/api key/i.test(e.message)) localStorage.removeItem('key');
+  }
+}
 
-    if (!SR) {
-      heard.textContent = 'इस ब्राउज़र में आवाज़ सुनना काम नहीं करता। Chrome इस्तेमाल करें।';
-    } else {
-      const rec = new SR();
-      rec.lang = 'hi-IN';
-      rec.onstart = () => m.classList.add('on');
-      rec.onend = () => m.classList.remove('on');
-      rec.onresult = (e) => {
-        const said = e.results[0][0].transcript;
-        heard.textContent = 'आपने कहा: ' + said;
-        const answer = 'आपने कहा ' + said;
-        reply.textContent = answer;
-        speak(answer);
-      };
-      m.onclick = () => rec.start();
-    }
-  </script>
+m.onclick=()=>{
+  if(!SR){t.textContent='Chrome mein kholiye';return;}
+  if(!localStorage.getItem('key')){
+    const k=prompt('Gemini API key paste kijiye');
+    if(k) localStorage.setItem('key',k.trim());
+    return;
+  }
+  speechSynthesis.cancel();
+  const s=new SR();
+  s.lang='hi-IN';
+  s.onstart=()=>{m.classList.add('on');t.textContent='Sun rahi hoon...';};
+  s.onend=()=>m.classList.remove('on');
+  s.onerror=e=>t.textContent='Mic error: '+e.error;
+  s.onresult=e=>ask(e.results[0][0].transcript);
+  s.start();
+};
+</script>
 </body>
 </html>
