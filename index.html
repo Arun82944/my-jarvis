@@ -10,6 +10,7 @@ svg{width:240px;cursor:pointer;filter:drop-shadow(0 0 18px #9b4dff)}
 .on{animation:p 1s infinite alternate}
 @keyframes p{to{transform:scale(1.1)}}
 p{padding:0 20px;font-size:18px}
+#err{color:#ff9bb0;font-size:14px;min-height:18px}
 </style>
 </head>
 <body>
@@ -20,13 +21,13 @@ p{padding:0 20px;font-size:18px}
 <path fill="url(#g)" d="M10 160V10h40l50 70 50-70h40v150h-35V70l-55 75-55-75v90z"/>
 </svg>
 <p id="t">M dabaiye aur boliye</p>
+<p id="err"></p>
 <script>
-const m=document.getElementById('m'),t=document.getElementById('t');
+const m=document.getElementById('m'),t=document.getElementById('t'),errEl=document.getElementById('err');
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const MODEL='gemini-3.8-flash';
 const TTS_MODEL='gemini-3.8-flash-tts';
 const VOICE='Leda';
-const PITCH=1.25;
 let history=[];
 let ttsOK=true;
 let audioCtx=null;
@@ -63,7 +64,7 @@ function browserSpeak(text){
   const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith('hi'));
   const fem=vs.find(v=>/(female|महिला|neural|google)/i.test(v.name))||vs[0];
   if(fem) u.voice=fem;
-  u.pitch=2;
+  u.pitch=1.4;
   u.rate=1;
   speechSynthesis.speak(u);
 }
@@ -73,14 +74,18 @@ async function geminiSpeak(text,myRun){
     method:'POST',
     headers:{'Content-Type':'application/json','x-goog-api-key':localStorage.getItem('key')},
     body:JSON.stringify({
-      contents:[{parts:[{text:'Say this in Hindi like a tiny, cute, cheerful little girl, high-pitched, sweet, playful and sing-song: '+text}]}],
+      contents:[{parts:[{text:'इस वाक्य को एक कोमल, मीठी और खुश जवान लड़की की आवाज़ में, नॉर्मल रफ़्तार से, साफ हिंदी में बोलो, सिर्फ इतना ही बोलना है: '+text}]}],
       generationConfig:{
         responseModalities:['AUDIO'],
         speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:VOICE}}}
       }
     })
   });
-  if(!r.ok) throw new Error('tts '+r.status);
+  if(!r.ok){
+    let msg='tts '+r.status;
+    try{const d=await r.json();msg=d.error.message;}catch(_){}
+    throw new Error(msg);
+  }
   const d=await r.json();
   const part=d.candidates[0].content.parts.find(p=>p.inlineData);
   if(!part) throw new Error('no audio');
@@ -98,12 +103,10 @@ async function geminiSpeak(text,myRun){
   buf.copyToChannel(f32,0);
   const src=ctx.createBufferSource();
   src.buffer=buf;
-  src.playbackRate.value=PITCH;
   src.connect(ctx.destination);
-  const dur=buf.duration/PITCH;
   const startAt=Math.max(ctx.currentTime+0.05,playHead);
   src.start(startAt);
-  playHead=startAt+dur;
+  playHead=startAt+buf.duration;
   await new Promise(res=>setTimeout(res,Math.max(0,(playHead-ctx.currentTime)*1000-150)));
 }
 
@@ -113,7 +116,7 @@ function speakPart(text){
     if(myRun!==runId) return;
     if(ttsOK){
       try{ await geminiSpeak(text,myRun); return; }
-      catch(e){ ttsOK=false; }
+      catch(e){ ttsOK=false; errEl.textContent='Awaaz: '+e.message+' (phone ki awaaz chalu)'; }
     }
     if(myRun===runId) browserSpeak(text);
   });
@@ -179,9 +182,10 @@ function command(q){
   return false;
 }
 
-const SYSTEM='Tum Mini ho, ek chhoti, pyaari, chulbuli ladki ho aur ek samajhdar madadgar assistant ho. Apne baare mein hamesha striling (feminine) mein baat karo, jaise "main karti hoon", "main dekh rahi hoon". Bachchon jaisi meethi, khushmizaj andaaz mein baat karo. Pehle sochkar sahi jawab do, lekin seedhe mudde par, chhote aur saade Hindi vakyon mein, bina emoji aur markdown ke.';
+const SYSTEM='Tum Mini ho, ek pyaari, jawan ladki ho aur ek samajhdar madadgar assistant ho. Apne baare mein hamesha striling (feminine) mein baat karo, jaise "main karti hoon", "main dekh rahi hoon". Meethi aur dostana andaaz mein baat karo. Pehle sochkar sahi jawab do, lekin seedhe mudde par, chhote aur saade Hindi vakyon mein, bina emoji aur markdown ke.';
 
 async function ask(raw){
+  errEl.textContent='';
   const q=fixHearing(stripName(raw)||raw);
   if(command(q)) return;
   t.textContent='Soch rahi hoon...';
@@ -230,6 +234,7 @@ async function ask(raw){
       }
     }
     if(pending.trim()) speakPart(pending.trim());
+    if(!full.trim()) throw new Error('Jawab khali aaya, dobara poochiye');
     history.push({role:'model',parts:[{text:full}]});
     history=history.slice(-10);
   }catch(e){
