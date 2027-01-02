@@ -26,7 +26,7 @@ p{padding:0 20px;font-size:18px}
 <stop offset="0" stop-color="#ffffff" stop-opacity=".85"/>
 <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
 </linearGradient>
-<clipPath id="c"><path id="mpath" d="M14 156V20Q14 10 24 10H44Q52 10 57 17L100 78L143 17Q148 10 156 10H176Q186 10 186 20V156Q186 162 180 162H162Q156 162 156 156V74L112 134Q106 141 100 141Q94 141 88 134L44 74V156Q44 162 38 162H20Q14 162 14 156Z"/></clipPath>
+<clipPath id="c"><path d="M14 156V20Q14 10 24 10H44Q52 10 57 17L100 78L143 17Q148 10 156 10H176Q186 10 186 20V156Q186 162 180 162H162Q156 162 156 156V74L112 134Q106 141 100 141Q94 141 88 134L44 74V156Q44 162 38 162H20Q14 162 14 156Z"/></clipPath>
 </defs>
 <path d="M14 156V20Q14 10 24 10H44Q52 10 57 17L100 78L143 17Q148 10 156 10H176Q186 10 186 20V156Q186 162 180 162H162Q156 162 156 156V74L112 134Q106 141 100 141Q94 141 88 134L44 74V156Q44 162 38 162H20Q14 162 14 156Z" fill="url(#g)" stroke="#f1e3ff" stroke-width="2.5" stroke-linejoin="round"/>
 <g clip-path="url(#c)">
@@ -41,10 +41,18 @@ p{padding:0 20px;font-size:18px}
 const m=document.getElementById('m'),t=document.getElementById('t'),errEl=document.getElementById('err');
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const MODEL='gemini-3.5-flash-lite';
-const VOICE_PITCH=1.3;
+const TTS_MODEL='gemini-3.8-flash-tts';
+const VOICE='Leda';
+const VOICE_PITCH=1.2;
 const VOICE_RATE=1.0;
+const TTS_STYLE='इस वाक्य को 18 से 20 साल की एक ताज़ा, खुश और दोस्ताना लड़की की आवाज़ में, नेचुरल रफ़्तार से, साफ हिंदी में बोलो, सिर्फ इतना ही बोलना है: ';
 let history=[];
+let ttsOK=true;
 let voicePick=null;
+let audioCtx=null;
+let playHead=0;
+let speakChain=Promise.resolve();
+let runId=0;
 
 const sites=[
   {words:['यूट्यूब','यूटूब','youtube'],name:'यूट्यूब',url:'https://www.youtube.com'},
@@ -62,7 +70,21 @@ function pickVoice(){
 speechSynthesis.onvoiceschanged=pickVoice;
 pickVoice();
 
-function speakPart(text){
+function getCtx(){
+  if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(audioCtx.state==='suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+function stopAll(){
+  runId++;
+  speechSynthesis.cancel();
+  speakChain=Promise.resolve();
+  if(audioCtx){ try{audioCtx.close();}catch(_){} audioCtx=null; }
+  playHead=0;
+}
+
+function browserSpeak(text){
   const u=new SpeechSynthesisUtterance(text);
   u.lang='hi-IN';
   if(voicePick) u.voice=voicePick;
@@ -71,15 +93,71 @@ function speakPart(text){
   speechSynthesis.speak(u);
 }
 
+async function fetchAudio(text){
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+TTS_MODEL+':generateContent',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','x-goog-api-key':localStorage.getItem('key')},
+    body:JSON.stringify({
+      contents:[{parts:[{text:TTS_STYLE+text}]}],
+      generationConfig:{
+        responseModalities:['AUDIO'],
+        speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:VOICE}}}
+      }
+    })
+  });
+  if(!r.ok){
+    let msg='tts '+r.status;
+    try{const d=await r.json();msg=d.error.message;}catch(_){}
+    throw new Error(msg);
+  }
+  const d=await r.json();
+  const part=d.candidates[0].content.parts.find(p=>p.inlineData);
+  if(!part) throw new Error('no audio');
+  const bin=atob(part.inlineData.data);
+  const n=bin.length>>1;
+  const f32=new Float32Array(n);
+  for(let i=0;i<n;i++){
+    let v=bin.charCodeAt(i*2)|(bin.charCodeAt(i*2+1)<<8);
+    if(v>=32768) v-=65536;
+    f32[i]=v/32768;
+  }
+  return f32;
+}
+
+function playAudio(f32){
+  const ctx=getCtx();
+  const buf=ctx.createBuffer(1,f32.length,24000);
+  buf.copyToChannel(f32,0);
+  const src=ctx.createBufferSource();
+  src.buffer=buf;
+  src.connect(ctx.destination);
+  const startAt=Math.max(ctx.currentTime+0.03,playHead);
+  src.start(startAt);
+  playHead=startAt+buf.duration;
+}
+
+function speakPart(text){
+  const myRun=runId;
+  const audioPromise=ttsOK
+    ? fetchAudio(text).catch(e=>{ ttsOK=false; errEl.textContent='Awaaz: '+e.message+' (phone ki awaaz chalu)'; return null; })
+    : Promise.resolve(null);
+  speakChain=speakChain.then(async()=>{
+    const audio=await audioPromise;
+    if(myRun!==runId) return;
+    if(audio){ playAudio(audio); }
+    else { browserSpeak(text); }
+  });
+}
+
 function say(text){
   t.textContent=text;
-  speechSynthesis.cancel();
+  stopAll();
   speakPart(text);
 }
 
 function go(text,url){
   say(text);
-  setTimeout(()=>{location.href=url;},1300);
+  setTimeout(()=>{location.href=url;},2600);
 }
 
 const FILLERS='सुनो|सुन|अरे|ओ|अच्छा|एक सेकेंड|हेलो|हलो|हाय|हे|ओके|प्लीज़|प्लीज|जरा|hello|hey|hi|ok|okay|please';
@@ -131,14 +209,14 @@ function command(q){
   return false;
 }
 
-const SYSTEM='Tum Mini ho, ek pyaari, jawan ladki ho aur ek samajhdar madadgar assistant ho. Apne baare mein hamesha striling (feminine) mein baat karo, jaise "main karti hoon", "main dekh rahi hoon". Meethi aur dostana andaaz mein baat karo. Jawab hamesha bahut chhota rakho, ek ya do vakya, seedhe mudde par, saade Hindi mein, bina emoji aur markdown ke.';
+const SYSTEM='Tum Mini ho, ek pyaari, jawan ladki ho aur ek samajhdar madadgar assistant ho. Apne baare mein hamesha striling (feminine) mein baat karo, jaise "main karti hoon", "main dekh rahi hoon". Meethi aur dostana andaaz mein baat karo. Jawab hamesha bahut chhota rakho, ek ya do vakya. Pehla vakya bahut chhota ho, paanch chhe shabd ka. Seedhe mudde par, saade Hindi mein, bina emoji aur markdown ke.';
 
 async function ask(raw){
   errEl.textContent='';
   const q=fixHearing(stripName(raw)||raw);
   if(command(q)) return;
   t.textContent='Soch rahi hoon...';
-  speechSynthesis.cancel();
+  stopAll();
   history.push({role:'user',parts:[{text:q}]});
   let full='', pending='';
   try{
@@ -175,7 +253,8 @@ async function ask(raw){
         full+=chunk;
         pending+=chunk;
         t.textContent=full;
-        const cut=Math.max(pending.lastIndexOf('।'),pending.lastIndexOf('?'),pending.lastIndexOf('!'),pending.lastIndexOf('.'),pending.lastIndexOf('\n'));
+        let cut=Math.max(pending.lastIndexOf('।'),pending.lastIndexOf('?'),pending.lastIndexOf('!'),pending.lastIndexOf('.'),pending.lastIndexOf('\n'));
+        if(cut<0&&pending.length>28){ cut=pending.lastIndexOf(',')>10?pending.lastIndexOf(','):-1; }
         if(cut>=0){
           const sentence=pending.slice(0,cut+1).trim();
           pending=pending.slice(cut+1);
@@ -201,7 +280,8 @@ m.onclick=()=>{
     if(k) localStorage.setItem('key',k.trim());
     return;
   }
-  speechSynthesis.cancel();
+  getCtx();
+  stopAll();
   const s=new SR();
   s.lang='hi-IN';
   s.onstart=()=>{m.classList.add('on');t.textContent='Sun rahi hoon...';};
