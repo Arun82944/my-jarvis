@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+<defs>
+<radialGradient id="bg" cx="50%" cy="35%" r="75%">
+<stop offset="0" stop-color="#1d0b3a"/>
+<stop offset="1" stop-color="#0a0414"/>
+</radialGradient>
+<linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#f3e6ff"/>
+<stop offset=".3" stop-color="#b98aff"/>
+<stop offset=".55" stop-color="#7a3ce0"/>
+<stop offset="1" stop-color="#3b1086"/>
+</linearGradient>
+<linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#ffffff" stop-opacity=".85"/>
+<stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+</linearGradient>
+<clipPath id="c"><path d="M14 156V20Q14 10 24 10H44Q52 10 57 17L100 78L143 17Q148 10 156 10H176Q186 10 186 20V156Q186 162 180 162H162Q156 162 156 156V74L112 134Q106 141 100 141Q94 141 88 134L44 74V156Q44 162 38 162H20Q14 162 14 156Z"/></clipPath>
+</defs>
+<rect width="200" height="200" fill="url(#bg)"/>
+<g transform="translate(50 52) scale(0.5)">
+<path d="M14 156V20Q14 10 24 10H44Q52 10 57 17L100 78L143 17Q148 10 156 10H176Q186 10 186 20V156Q186 162 180 162H162Q156 162 156 156V74L112 134Q106 141 100 141Q94 141 88 134L44 74V156Q44 162 38 162H20Q14 162 14 156Z" fill="url(#g)" stroke="#f1e3ff" stroke-width="3" stroke-linejoin="round"/>
+<g clip-path="url(#c)">
+<ellipse cx="100" cy="34" rx="110" ry="34" fill="url(#shine)" opacity=".55"/>
+<ellipse cx="32" cy="100" rx="7" ry="44" fill="#fff" opacity=".22"/>
+<ellipse cx="168" cy="100" rx="5" ry="40" fill="#fff" opacity=".12"/>
+</g>
+</g>
+</svg>
