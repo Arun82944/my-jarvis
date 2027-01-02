@@ -5,35 +5,46 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mini</title>
 <style>
-body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0d0716;color:#eee;font-family:sans-serif;text-align:center}
-svg{width:240px;cursor:pointer;filter:drop-shadow(0 0 18px #9b4dff)}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#1d0b3a,#0a0414 70%);color:#eee;font-family:sans-serif;text-align:center}
+svg{width:260px;cursor:pointer;filter:drop-shadow(0 0 22px #9b4dff);-webkit-tap-highlight-color:transparent}
 .on{animation:p 1s infinite alternate}
-@keyframes p{to{transform:scale(1.1)}}
+@keyframes p{to{transform:scale(1.08)}}
 p{padding:0 20px;font-size:18px}
 #err{color:#ff9bb0;font-size:14px;min-height:18px}
 </style>
 </head>
 <body>
 <svg id="m" viewBox="0 0 200 170">
-<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="#e9d5ff"/><stop offset=".45" stop-color="#9b4dff"/><stop offset="1" stop-color="#4c1d95"/>
-</linearGradient></defs>
-<path fill="url(#g)" d="M10 160V10h40l50 70 50-70h40v150h-35V70l-55 75-55-75v90z"/>
+<defs>
+<linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#f3e6ff"/>
+<stop offset=".3" stop-color="#b98aff"/>
+<stop offset=".55" stop-color="#7a3ce0"/>
+<stop offset="1" stop-color="#3b1086"/>
+</linearGradient>
+<linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#ffffff" stop-opacity=".85"/>
+<stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+</linearGradient>
+<clipPath id="c"><path id="mpath" d="M14 156V20Q14 10 24 10H44Q52 10 57 17L100 78L143 17Q148 10 156 10H176Q186 10 186 20V156Q186 162 180 162H162Q156 162 156 156V74L112 134Q106 141 100 141Q94 141 88 134L44 74V156Q44 162 38 162H20Q14 162 14 156Z"/></clipPath>
+</defs>
+<path d="M14 156V20Q14 10 24 10H44Q52 10 57 17L100 78L143 17Q148 10 156 10H176Q186 10 186 20V156Q186 162 180 162H162Q156 162 156 156V74L112 134Q106 141 100 141Q94 141 88 134L44 74V156Q44 162 38 162H20Q14 162 14 156Z" fill="url(#g)" stroke="#f1e3ff" stroke-width="2.5" stroke-linejoin="round"/>
+<g clip-path="url(#c)">
+<ellipse cx="100" cy="34" rx="110" ry="34" fill="url(#shine)" opacity=".55"/>
+<ellipse cx="32" cy="100" rx="7" ry="44" fill="#fff" opacity=".22"/>
+<ellipse cx="168" cy="100" rx="5" ry="40" fill="#fff" opacity=".12"/>
+</g>
 </svg>
 <p id="t">M dabaiye aur boliye</p>
 <p id="err"></p>
 <script>
 const m=document.getElementById('m'),t=document.getElementById('t'),errEl=document.getElementById('err');
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-const MODEL='gemini-3.8-flash';
-const TTS_MODEL='gemini-3.8-flash-tts';
-const VOICE='Leda';
+const MODEL='gemini-3.5-flash-lite';
+const VOICE_PITCH=1.3;
+const VOICE_RATE=1.0;
 let history=[];
-let ttsOK=true;
-let audioCtx=null;
-let playHead=0;
-let speakChain=Promise.resolve();
-let runId=0;
+let voicePick=null;
 
 const sites=[
   {words:['यूट्यूब','यूटूब','youtube'],name:'यूट्यूब',url:'https://www.youtube.com'},
@@ -44,93 +55,31 @@ const sites=[
   {words:['गिटहब','github'],name:'गिटहब',url:'https://github.com'}
 ];
 
-function getCtx(){
-  if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-  if(audioCtx.state==='suspended') audioCtx.resume();
-  return audioCtx;
-}
-
-function stopAll(){
-  runId++;
-  speechSynthesis.cancel();
-  speakChain=Promise.resolve();
-  if(audioCtx){ try{audioCtx.close();}catch(_){} audioCtx=null; }
-  playHead=0;
-}
-
-function browserSpeak(text){
-  const u=new SpeechSynthesisUtterance(text);
-  u.lang='hi-IN';
+function pickVoice(){
   const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith('hi'));
-  const fem=vs.find(v=>/(female|महिला|neural|google)/i.test(v.name))||vs[0];
-  if(fem) u.voice=fem;
-  u.pitch=1.4;
-  u.rate=1;
-  speechSynthesis.speak(u);
+  voicePick=vs.find(v=>/(female|महिला|neural|google)/i.test(v.name))||vs[0]||null;
 }
-
-async function geminiSpeak(text,myRun){
-  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+TTS_MODEL+':generateContent',{
-    method:'POST',
-    headers:{'Content-Type':'application/json','x-goog-api-key':localStorage.getItem('key')},
-    body:JSON.stringify({
-      contents:[{parts:[{text:'इस वाक्य को एक कोमल, मीठी और खुश जवान लड़की की आवाज़ में, नॉर्मल रफ़्तार से, साफ हिंदी में बोलो, सिर्फ इतना ही बोलना है: '+text}]}],
-      generationConfig:{
-        responseModalities:['AUDIO'],
-        speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:VOICE}}}
-      }
-    })
-  });
-  if(!r.ok){
-    let msg='tts '+r.status;
-    try{const d=await r.json();msg=d.error.message;}catch(_){}
-    throw new Error(msg);
-  }
-  const d=await r.json();
-  const part=d.candidates[0].content.parts.find(p=>p.inlineData);
-  if(!part) throw new Error('no audio');
-  if(myRun!==runId) return;
-  const bin=atob(part.inlineData.data);
-  const n=bin.length>>1;
-  const f32=new Float32Array(n);
-  for(let i=0;i<n;i++){
-    let v=bin.charCodeAt(i*2)|(bin.charCodeAt(i*2+1)<<8);
-    if(v>=32768) v-=65536;
-    f32[i]=v/32768;
-  }
-  const ctx=getCtx();
-  const buf=ctx.createBuffer(1,n,24000);
-  buf.copyToChannel(f32,0);
-  const src=ctx.createBufferSource();
-  src.buffer=buf;
-  src.connect(ctx.destination);
-  const startAt=Math.max(ctx.currentTime+0.05,playHead);
-  src.start(startAt);
-  playHead=startAt+buf.duration;
-  await new Promise(res=>setTimeout(res,Math.max(0,(playHead-ctx.currentTime)*1000-150)));
-}
+speechSynthesis.onvoiceschanged=pickVoice;
+pickVoice();
 
 function speakPart(text){
-  const myRun=runId;
-  speakChain=speakChain.then(async()=>{
-    if(myRun!==runId) return;
-    if(ttsOK){
-      try{ await geminiSpeak(text,myRun); return; }
-      catch(e){ ttsOK=false; errEl.textContent='Awaaz: '+e.message+' (phone ki awaaz chalu)'; }
-    }
-    if(myRun===runId) browserSpeak(text);
-  });
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='hi-IN';
+  if(voicePick) u.voice=voicePick;
+  u.pitch=VOICE_PITCH;
+  u.rate=VOICE_RATE;
+  speechSynthesis.speak(u);
 }
 
 function say(text){
   t.textContent=text;
-  stopAll();
+  speechSynthesis.cancel();
   speakPart(text);
 }
 
 function go(text,url){
   say(text);
-  setTimeout(()=>{location.href=url;},2600);
+  setTimeout(()=>{location.href=url;},1300);
 }
 
 const FILLERS='सुनो|सुन|अरे|ओ|अच्छा|एक सेकेंड|हेलो|हलो|हाय|हे|ओके|प्लीज़|प्लीज|जरा|hello|hey|hi|ok|okay|please';
@@ -182,14 +131,14 @@ function command(q){
   return false;
 }
 
-const SYSTEM='Tum Mini ho, ek pyaari, jawan ladki ho aur ek samajhdar madadgar assistant ho. Apne baare mein hamesha striling (feminine) mein baat karo, jaise "main karti hoon", "main dekh rahi hoon". Meethi aur dostana andaaz mein baat karo. Pehle sochkar sahi jawab do, lekin seedhe mudde par, chhote aur saade Hindi vakyon mein, bina emoji aur markdown ke.';
+const SYSTEM='Tum Mini ho, ek pyaari, jawan ladki ho aur ek samajhdar madadgar assistant ho. Apne baare mein hamesha striling (feminine) mein baat karo, jaise "main karti hoon", "main dekh rahi hoon". Meethi aur dostana andaaz mein baat karo. Jawab hamesha bahut chhota rakho, ek ya do vakya, seedhe mudde par, saade Hindi mein, bina emoji aur markdown ke.';
 
 async function ask(raw){
   errEl.textContent='';
   const q=fixHearing(stripName(raw)||raw);
   if(command(q)) return;
   t.textContent='Soch rahi hoon...';
-  stopAll();
+  speechSynthesis.cancel();
   history.push({role:'user',parts:[{text:q}]});
   let full='', pending='';
   try{
@@ -198,7 +147,8 @@ async function ask(raw){
       headers:{'Content-Type':'application/json','x-goog-api-key':localStorage.getItem('key')},
       body:JSON.stringify({
         system_instruction:{parts:[{text:SYSTEM}]},
-        contents:history
+        contents:history,
+        generationConfig:{maxOutputTokens:200}
       })
     });
     if(!r.ok){
@@ -225,7 +175,7 @@ async function ask(raw){
         full+=chunk;
         pending+=chunk;
         t.textContent=full;
-        const cut=Math.max(pending.lastIndexOf('।'),pending.lastIndexOf('?'),pending.lastIndexOf('!'),pending.lastIndexOf('\n'));
+        const cut=Math.max(pending.lastIndexOf('।'),pending.lastIndexOf('?'),pending.lastIndexOf('!'),pending.lastIndexOf('.'),pending.lastIndexOf('\n'));
         if(cut>=0){
           const sentence=pending.slice(0,cut+1).trim();
           pending=pending.slice(cut+1);
@@ -251,8 +201,7 @@ m.onclick=()=>{
     if(k) localStorage.setItem('key',k.trim());
     return;
   }
-  getCtx();
-  stopAll();
+  speechSynthesis.cancel();
   const s=new SR();
   s.lang='hi-IN';
   s.onstart=()=>{m.classList.add('on');t.textContent='Sun rahi hoon...';};
