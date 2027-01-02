@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0a0414">
 <style>
 body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#1d0b3a,#0a0414 70%);color:#eee;font-family:sans-serif;text-align:center}
-svg{width:260px;cursor:pointer;filter:drop-shadow(0 0 22px #9b4dff);-webkit-tap-highlight-color:transparent}
+svg{width:270px;cursor:pointer;filter:drop-shadow(0 14px 22px rgba(120,60,255,.55));-webkit-tap-highlight-color:transparent;overflow:visible}
 .on{animation:p 1s infinite alternate}
 @keyframes p{to{transform:scale(1.08)}}
 p{padding:0 20px;font-size:18px}
@@ -17,25 +17,33 @@ p{padding:0 20px;font-size:18px}
 </style>
 </head>
 <body>
-<svg id="m" viewBox="0 0 200 170">
+<svg id="m" viewBox="0 0 200 180">
 <defs>
-<linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="#f3e6ff"/>
-<stop offset=".3" stop-color="#b98aff"/>
-<stop offset=".55" stop-color="#7a3ce0"/>
-<stop offset="1" stop-color="#3b1086"/>
+<linearGradient id="side" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#5b22b8"/>
+<stop offset="1" stop-color="#1d0650"/>
 </linearGradient>
-<linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
-<stop offset="0" stop-color="#ffffff" stop-opacity=".85"/>
+<linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#f6ecff"/>
+<stop offset=".25" stop-color="#c9a2ff"/>
+<stop offset=".55" stop-color="#8a4cf0"/>
+<stop offset="1" stop-color="#4a16a8"/>
+</linearGradient>
+<linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#ffffff" stop-opacity=".95"/>
 <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
 </linearGradient>
-<clipPath id="c"><path d="M14 156V20Q14 10 24 10H44Q52 10 57 17L100 78L143 17Q148 10 156 10H176Q186 10 186 20V156Q186 162 180 162H162Q156 162 156 156V74L112 134Q106 141 100 141Q94 141 88 134L44 74V156Q44 162 38 162H20Q14 162 14 156Z"/></clipPath>
+<clipPath id="c"><path id="shape" d="M20 140V32Q20 16 36 16H48Q58 16 64 25L100 80L136 25Q142 16 152 16H164Q180 16 180 32V140Q180 152 168 152H158Q146 152 146 140V82L112 128Q106 136 100 136Q94 136 88 128L54 82V140Q54 152 42 152H32Q20 152 20 140Z"/></clipPath>
 </defs>
-<path d="M14 156V20Q14 10 24 10H44Q52 10 57 17L100 78L143 17Q148 10 156 10H176Q186 10 186 20V156Q186 162 180 162H162Q156 162 156 156V74L112 134Q106 141 100 141Q94 141 88 134L44 74V156Q44 162 38 162H20Q14 162 14 156Z" fill="url(#g)" stroke="#f1e3ff" stroke-width="2.5" stroke-linejoin="round"/>
+<g transform="translate(0 12)">
+<path d="M20 140V32Q20 16 36 16H48Q58 16 64 25L100 80L136 25Q142 16 152 16H164Q180 16 180 32V140Q180 152 168 152H158Q146 152 146 140V82L112 128Q106 136 100 136Q94 136 88 128L54 82V140Q54 152 42 152H32Q20 152 20 140Z" fill="url(#side)" stroke="#2a0a6b" stroke-width="3" stroke-linejoin="round"/>
+</g>
+<path d="M20 140V32Q20 16 36 16H48Q58 16 64 25L100 80L136 25Q142 16 152 16H164Q180 16 180 32V140Q180 152 168 152H158Q146 152 146 140V82L112 128Q106 136 100 136Q94 136 88 128L54 82V140Q54 152 42 152H32Q20 152 20 140Z" fill="url(#face)" stroke="#f3e6ff" stroke-width="2.5" stroke-linejoin="round"/>
 <g clip-path="url(#c)">
-<ellipse cx="100" cy="34" rx="110" ry="34" fill="url(#shine)" opacity=".55"/>
-<ellipse cx="32" cy="100" rx="7" ry="44" fill="#fff" opacity=".22"/>
-<ellipse cx="168" cy="100" rx="5" ry="40" fill="#fff" opacity=".12"/>
+<ellipse cx="100" cy="34" rx="100" ry="30" fill="url(#gloss)" opacity=".7"/>
+<ellipse cx="36" cy="92" rx="6" ry="38" fill="#fff" opacity=".3"/>
+<ellipse cx="164" cy="92" rx="4.5" ry="34" fill="#fff" opacity=".16"/>
+<ellipse cx="100" cy="150" rx="90" ry="10" fill="#1d0650" opacity=".35"/>
 </g>
 </svg>
 <p id="t">M dabaiye aur boliye</p>
@@ -49,7 +57,7 @@ const TTS_MODEL='gemini-3.8-flash-tts';
 const VOICE='Leda';
 const VOICE_PITCH=1.0;
 const VOICE_RATE=1.0;
-const TTS_STYLE='You are the voice of a young woman aged 18 to 20. Speak in natural, relaxed, friendly Hindi at a normal pace and normal pitch, like a real girl chatting with a friend. Never sound like a child or a cartoon. Read only the text given to you, and add nothing of your own.';
+const TTS_STYLE='Say the following line in natural, relaxed, friendly Hindi, in the voice of a young woman aged 18 to 20, at a normal pace and normal pitch, like a real girl chatting with a friend. Do not sound like a child or a cartoon. Read only the quoted line and add nothing of your own: ';
 const FADE=0.012;
 let history=[];
 let ttsOK=true;
@@ -103,8 +111,7 @@ async function fetchAudio(text){
     method:'POST',
     headers:{'Content-Type':'application/json','x-goog-api-key':localStorage.getItem('key')},
     body:JSON.stringify({
-      system_instruction:{parts:[{text:TTS_STYLE}]},
-      contents:[{parts:[{text:text}]}],
+      contents:[{parts:[{text:TTS_STYLE+'"'+text+'"'}]}],
       generationConfig:{
         responseModalities:['AUDIO'],
         speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:VOICE}}}
