@@ -33,7 +33,7 @@ p{padding:0 20px;font-size:18px}
 <stop offset="0" stop-color="#ffffff" stop-opacity=".95"/>
 <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
 </linearGradient>
-<clipPath id="c"><path id="shape" d="M20 140V32Q20 16 36 16H48Q58 16 64 25L100 80L136 25Q142 16 152 16H164Q180 16 180 32V140Q180 152 168 152H158Q146 152 146 140V82L112 128Q106 136 100 136Q94 136 88 128L54 82V140Q54 152 42 152H32Q20 152 20 140Z"/></clipPath>
+<clipPath id="c"><path d="M20 140V32Q20 16 36 16H48Q58 16 64 25L100 80L136 25Q142 16 152 16H164Q180 16 180 32V140Q180 152 168 152H158Q146 152 146 140V82L112 128Q106 136 100 136Q94 136 88 128L54 82V140Q54 152 42 152H32Q20 152 20 140Z"/></clipPath>
 </defs>
 <g transform="translate(0 12)">
 <path d="M20 140V32Q20 16 36 16H48Q58 16 64 25L100 80L136 25Q142 16 152 16H164Q180 16 180 32V140Q180 152 168 152H158Q146 152 146 140V82L112 128Q106 136 100 136Q94 136 88 128L54 82V140Q54 152 42 152H32Q20 152 20 140Z" fill="url(#side)" stroke="#2a0a6b" stroke-width="3" stroke-linejoin="round"/>
@@ -57,7 +57,8 @@ const TTS_MODEL='gemini-3.8-flash-tts';
 const VOICE='Leda';
 const VOICE_PITCH=1.0;
 const VOICE_RATE=1.0;
-const TTS_STYLE='Say the following line in natural, relaxed, friendly Hindi, in the voice of a young woman aged 18 to 20, at a normal pace and normal pitch, like a real girl chatting with a friend. Do not sound like a child or a cartoon. Read only the quoted line and add nothing of your own: ';
+const USE_STYLE=true;
+const TTS_STYLE='हल्के लहड़े में कहो: ';
 const FADE=0.012;
 let history=[];
 let ttsOK=true;
@@ -107,11 +108,12 @@ function browserSpeak(text){
 }
 
 async function fetchAudio(text){
+  const spoken=USE_STYLE?(TTS_STYLE+text):text;
   const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+TTS_MODEL+':generateContent',{
     method:'POST',
     headers:{'Content-Type':'application/json','x-goog-api-key':localStorage.getItem('key')},
     body:JSON.stringify({
-      contents:[{parts:[{text:TTS_STYLE+'"'+text+'"'}]}],
+      contents:[{parts:[{text:spoken}]}],
       generationConfig:{
         responseModalities:['AUDIO'],
         speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:VOICE}}}
