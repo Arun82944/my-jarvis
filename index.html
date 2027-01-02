@@ -45,7 +45,8 @@ const TTS_MODEL='gemini-3.8-flash-tts';
 const VOICE='Leda';
 const VOICE_PITCH=1.0;
 const VOICE_RATE=1.0;
-const TTS_STYLE='इस वाक्य को एक 18 से 20 साल की सामान्य लड़की की तरह, सहज और नेचुरल लहड़े में, दोस्त से बात करते हुए, नॉर्मल आवाज़ और नॉर्मल रफ़्तार से, साफ हिंदी में बोलो। बच्चे या कार्टून की तरह मत बोलो। सिर्फ इतना ही बोलना है: ';
+const TTS_STYLE='You are the voice of a young woman aged 18 to 20. Speak in natural, relaxed, friendly Hindi at a normal pace and normal pitch, like a real girl chatting with a friend. Never sound like a child or a cartoon. Read only the text given to you, and add nothing of your own.';
+const FADE=0.012;
 let history=[];
 let ttsOK=true;
 let voicePick=null;
@@ -98,7 +99,8 @@ async function fetchAudio(text){
     method:'POST',
     headers:{'Content-Type':'application/json','x-goog-api-key':localStorage.getItem('key')},
     body:JSON.stringify({
-      contents:[{parts:[{text:TTS_STYLE+text}]}],
+      system_instruction:{parts:[{text:TTS_STYLE}]},
+      contents:[{parts:[{text:text}]}],
       generationConfig:{
         responseModalities:['AUDIO'],
         speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:VOICE}}}
@@ -114,12 +116,23 @@ async function fetchAudio(text){
   const part=d.candidates[0].content.parts.find(p=>p.inlineData);
   if(!part) throw new Error('no audio');
   const bin=atob(part.inlineData.data);
-  const n=bin.length>>1;
-  const f32=new Float32Array(n);
+  let n=bin.length>>1;
+  let f32=new Float32Array(n);
   for(let i=0;i<n;i++){
     let v=bin.charCodeAt(i*2)|(bin.charCodeAt(i*2+1)<<8);
     if(v>=32768) v-=65536;
     f32[i]=v/32768;
+  }
+  let end=n;
+  while(end>0&&Math.abs(f32[end-1])<0.01) end--;
+  end=Math.min(n,end+Math.floor(24000*0.05));
+  f32=f32.slice(0,end);
+  n=f32.length;
+  const fadeN=Math.min(Math.floor(24000*FADE),n>>1);
+  for(let i=0;i<fadeN;i++){
+    const g=i/fadeN;
+    f32[i]*=g;
+    f32[n-1-i]*=g;
   }
   return f32;
 }
